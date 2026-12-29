@@ -1,0 +1,12 @@
+# Make FORCE_NR_CPUS selectable again
+--- a/lib/Kconfig
++++ b/lib/Kconfig
+@@ -399,7 +399,7 @@ config CPUMASK_OFFSTACK
+ 	  stack overflow.
+ 
+ config FORCE_NR_CPUS
+-	def_bool !SMP
++	bool "FORCE_NR_CPUS"
+ 
+ config CPU_RMAP
+ 	bool
