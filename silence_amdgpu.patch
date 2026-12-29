@@ -1,0 +1,16 @@
+# Silence the annoying HDR SB: messages from the amdgpu driver
+--- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c
++++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c
+@@ -2619,10 +2619,10 @@ int amdgpu_dm_fill_hdr_info_packet(const struct drm_connector_state *state,
+ 
+ 	memcpy(&out->sb[i], &buf[4], 26);
+ 	out->valid = true;
+-
++#if 0
+ 	print_hex_dump(KERN_DEBUG, "HDR SB:", DUMP_PREFIX_NONE, 16, 1, out->sb,
+ 		       sizeof(out->sb), false);
+-
++#endif
+ 	return 0;
+ }
+ EXPORT_IF_KUNIT(amdgpu_dm_fill_hdr_info_packet);
