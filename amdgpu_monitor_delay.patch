@@ -1,0 +1,19 @@
+--- a/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c
++++ b/drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_connector.c
+@@ -2619,10 +2619,10 @@ int amdgpu_dm_fill_hdr_info_packet(const struct drm_connector_state *state,
+# Amdgpu driver loading triggers a modeset, which resets the monitor.
+# Add a delay of 3 seconds after it to let the monitor recover to see
+# further kernel messages on the framebuffer console
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c
+@@ -2502,6 +2502,10 @@ retry_init:
+ 			format = NULL;
+ 
+ 		drm_client_setup(adev_to_drm(adev), format);
++		
++		/* wait for the monitor to recover from the modeset */
++		pr_info("Waiting 3 seconds for the monitor to refresh");
++		msleep(3000);
+ 	}
+ 
+ 	ret = amdgpu_debugfs_init(adev);
