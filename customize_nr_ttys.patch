@@ -1,7 +1,7 @@
 diff --git a/cachyos-7.4.0-5-stock/drivers/tty/Kconfig b/cachyos-7.4.0-5/drivers/tty/Kconfig
 index 2ed4f1e..a04c74a 100644
---- a/cachyos-7.4.0-5-stock/drivers/tty/Kconfig
-+++ b/cachyos-7.4.0-5/drivers/tty/Kconfig
+--- a/drivers/tty/Kconfig
++++ b/drivers/tty/Kconfig
 @@ -10,6 +10,15 @@ config TTY
  
  if TTY
@@ -20,8 +20,8 @@ index 2ed4f1e..a04c74a 100644
  	select INPUT
 diff --git a/cachyos-7.4.0-5-stock/include/uapi/linux/vt.h b/cachyos-7.4.0-5/include/uapi/linux/vt.h
 index 714483d..61708cd 100644
---- a/cachyos-7.4.0-5-stock/include/uapi/linux/vt.h
-+++ b/cachyos-7.4.0-5/include/uapi/linux/vt.h
+--- a/include/uapi/linux/vt.h
++++ b/include/uapi/linux/vt.h
 @@ -10,7 +10,7 @@
   * resizing).
   */
