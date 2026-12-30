@@ -1,0 +1,274 @@
+# Add support for mounting the root filesystem before device_initcall,
+# ahead of most drivers.
+diff --git a/drivers/ata/ahci.c b/drivers/ata/ahci.c
+index de9ecc9..014dcfe 100644
+--- a/drivers/ata/ahci.c
++++ b/drivers/ata/ahci.c
+@@ -3132,7 +3132,21 @@ static void ahci_remove_one(struct pci_dev *pdev)
+ 	ata_pci_remove_one(pdev);
+ }
+ 
++#ifdef CONFIG_EARLY_ROOT
++static int __init ahci_pci_driver_init(void)
++{
++	return pci_register_driver(&ahci_pci_driver);
++}
++rootfs_initcall(ahci_pci_driver_init);
++
++static void __exit ahci_pci_driver_exit(void)
++{
++	pci_unregister_driver(&ahci_pci_driver);
++}
++module_exit(ahci_pci_driver_exit);
++#else
+ module_pci_driver(ahci_pci_driver);
++#endif
+ 
+ MODULE_AUTHOR("Jeff Garzik");
+ MODULE_DESCRIPTION("AHCI SATA low-level driver");
+diff --git a/drivers/nvme/host/core.c b/drivers/nvme/host/core.c
+index d602425..8a9825b 100644
+--- a/drivers/nvme/host/core.c
++++ b/drivers/nvme/host/core.c
+@@ -5668,5 +5668,9 @@ static void __exit nvme_core_exit(void)
+ MODULE_LICENSE("GPL");
+ MODULE_VERSION("1.0");
+ MODULE_DESCRIPTION("NVMe host core framework");
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(nvme_core_init);
++#else
+ module_init(nvme_core_init);
++#endif
+ module_exit(nvme_core_exit);
+diff --git a/drivers/nvme/host/pci.c b/drivers/nvme/host/pci.c
+index 843687e..935d0d9 100644
+--- a/drivers/nvme/host/pci.c
++++ b/drivers/nvme/host/pci.c
+@@ -4625,5 +4625,9 @@ MODULE_LICENSE("GPL");
+ MODULE_VERSION("1.0");
+ MODULE_DESCRIPTION("NVMe host PCIe transport driver");
+ MODULE_IMPORT_NS("DMA_BUF");
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(nvme_init);
++#else
+ module_init(nvme_init);
++#endif
+ module_exit(nvme_exit);
+diff --git a/drivers/pci/controller/vmd.c b/drivers/pci/controller/vmd.c
+index f0b2a86..bf2338e 100644
+--- a/drivers/pci/controller/vmd.c
++++ b/drivers/pci/controller/vmd.c
+@@ -1327,7 +1327,16 @@ static struct pci_driver vmd_drv = {
+ 		.pm	= &vmd_dev_pm_ops,
+ 	},
+ };
+-module_pci_driver(vmd_drv);
++static int __init vmd_init(void)
++{
++	return pci_register_driver(&vmd_drv);
++}
++rootfs_initcall(vmd_init);
++static void __exit vmd_exit(void)
++{
++	pci_unregister_driver(&vmd_drv);
++}
++module_exit(vmd_exit);
+ 
+ MODULE_AUTHOR("Intel Corporation");
+ MODULE_DESCRIPTION("Volume Management Device driver");
+diff --git a/drivers/scsi/sd.c b/drivers/scsi/sd.c
+index dc45df8..9b01984 100644
+--- a/drivers/scsi/sd.c
++++ b/drivers/scsi/sd.c
+@@ -4519,7 +4519,11 @@ static void __exit exit_sd(void)
+ 		unregister_blkdev(sd_major(i), "sd");
+ }
+ 
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(init_sd);
++#else
+ module_init(init_sd);
++#endif
+ module_exit(exit_sd);
+ 
+ void sd_print_sense_hdr(struct scsi_disk *sdkp, struct scsi_sense_hdr *sshdr)
+diff --git a/fs/ext4/super.c b/fs/ext4/super.c
+index 880f664..d870d9a 100644
+--- a/fs/ext4/super.c
++++ b/fs/ext4/super.c
+@@ -7748,7 +7748,11 @@ static void __exit ext4_exit_fs(void)
+ MODULE_AUTHOR("Remy Card, Stephen Tweedie, Andrew Morton, Andreas Dilger, Theodore Ts'o and others");
+ MODULE_DESCRIPTION("Fourth Extended Filesystem");
+ MODULE_LICENSE("GPL");
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(ext4_init_fs)
++#else
+ module_init(ext4_init_fs)
++#endif
+ module_exit(ext4_exit_fs)
+ 
+ #if IS_ENABLED(CONFIG_EXT4_KUNIT_TESTS)
+diff --git a/fs/f2fs/super.c b/fs/f2fs/super.c
+index 1071059..9f2faa8 100644
+--- a/fs/f2fs/super.c
++++ b/fs/f2fs/super.c
+@@ -5967,7 +5967,11 @@ static void __exit exit_f2fs_fs(void)
+ 	destroy_inodecache();
+ }
+ 
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(init_f2fs_fs)
++#else
+ module_init(init_f2fs_fs)
++#endif
+ module_exit(exit_f2fs_fs)
+ 
+ MODULE_AUTHOR("Samsung Electronics's Praesto Team");
+diff --git a/fs/jbd2/journal.c b/fs/jbd2/journal.c
+index ee8c916..3317a44 100644
+--- a/fs/jbd2/journal.c
++++ b/fs/jbd2/journal.c
+@@ -3102,5 +3102,9 @@ static void __exit journal_exit(void)
+ 
+ MODULE_DESCRIPTION("Generic filesystem journal-writing module");
+ MODULE_LICENSE("GPL");
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(journal_init);
++#else
+ module_init(journal_init);
++#endif
+ module_exit(journal_exit);
+diff --git a/fs/mbcache.c b/fs/mbcache.c
+index 2a6319b..18743d7 100644
+--- a/fs/mbcache.c
++++ b/fs/mbcache.c
+@@ -436,7 +436,11 @@ static void __exit mbcache_exit(void)
+ 	kmem_cache_destroy(mb_entry_cache);
+ }
+ 
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(mbcache_init)
++#else
+ module_init(mbcache_init)
++#endif
+ module_exit(mbcache_exit)
+ 
+ MODULE_AUTHOR("Jan Kara <jack@suse.cz>");
+diff --git a/fs/xfs/xfs_super.c b/fs/xfs/xfs_super.c
+index 2f6999b..300a305 100644
+--- a/fs/xfs/xfs_super.c
++++ b/fs/xfs/xfs_super.c
+@@ -2767,7 +2767,11 @@ exit_xfs_fs(void)
+ 	xfs_uuid_table_free();
+ }
+ 
++#ifdef CONFIG_EARLY_ROOT
++rootfs_initcall(init_xfs_fs);
++#else
+ module_init(init_xfs_fs);
++#endif
+ module_exit(exit_xfs_fs);
+ 
+ MODULE_AUTHOR("Silicon Graphics, Inc.");
+diff --git a/init/Kconfig b/init/Kconfig
+index 99b486a..86e0300 100644
+--- a/init/Kconfig
++++ b/init/Kconfig
+@@ -1462,6 +1462,48 @@ config INITRAMFS_TEST
+ 	help
+ 	  Build KUnit tests for initramfs. See Documentation/dev-tools/kunit
+ 
++config EARLY_ROOT
++	bool "Enable support for mounting the root filesystem early"
++	depends on !BLK_DEV_INITRD
++	default n
++	help
++	  By default linux mounts the root filesystem when all built in
++	  drivers load, so the filesystem is inaccessible for them.
++
++	  This option makes NVMe and AHCI disk drivers as well as the ext4,
++	  xfs and f2fs driver initialization happen at rootfs_initcall level.
++
++	  This enables support for mounting the root filesystem before loading
++	  most other drivers. It makes the root filesystem available for later
++	  built in drivers, so they can use it e.g. to load firmware without
++	  CONFIG_EXTRA_FIRMWARE.
++
++	  Enabling this option makes the disk and filesystem drivers load
++	  earlier, but does not enable early root mounting, which is a safe
++	  default. To enable early mounting, pass "earlyroot" on the kernel
++	  command line.
++
++	  To use early root mounting, your storage and filesystem drivers
++	  must be built in (=y). The root filesystem must provide /dev/console,
++	  for example through CONFIG_DEVTMPFS_MOUNT. The rootwait option is
++	  recommended to ensure that the root device is ready before
++	  mounting it.
++
++	  This feature is experimental, works only with NVMe or AHCI drives
++	  on ext4, xfs or f2fs filesystems and may not work on all systems.
++
++	  If unsure, say n.
++
++config EARLY_ROOT_DEFAULT_ON
++	bool "Enable early root mounting by default"
++	depends on EARLY_ROOT
++	default n
++	help
++	  Enable early root mounting by default. You can still turn it off by
++	  passing the "noearlyroot" parameter on the kernel command line.
++
++	  If unsure, say n.
++
+ choice
+ 	prompt "Compiler optimization level"
+ 	default CC_OPTIMIZE_FOR_PERFORMANCE
+diff --git a/init/main.c b/init/main.c
+index f147803..4ec2821 100644
+--- a/init/main.c
++++ b/init/main.c
+@@ -1494,6 +1494,8 @@ static void __init do_initcall_level(int level, char *command_line)
+ 		do_one_initcall(initcall_from_entry(fn));
+ }
+ 
++early_param_on_off("earlyroot", "noearlyroot", early_root, CONFIG_EARLY_ROOT_DEFAULT_ON);
++
+ static void __init do_initcalls(void)
+ {
+ 	int level;
+@@ -1505,6 +1507,13 @@ static void __init do_initcalls(void)
+ 		panic("%s: Failed to allocate %zu bytes\n", __func__, len);
+ 
+ 	for (level = 0; level < ARRAY_SIZE(initcall_levels) - 1; level++) {
++		if (level == 6 && early_root) {
++			if (IS_ENABLED(CONFIG_EARLY_ROOT))
++				prepare_namespace();
++			else
++				pr_warn("Early root mounting not supported by this kernel\n");
++		}
++
+ 		/* Parser modifies command_line, restore it each time */
+ 		strcpy(command_line, saved_command_line);
+ 		do_initcall_level(level, command_line);
+@@ -1755,12 +1764,16 @@ static noinline void __init kernel_init_freeable(void)
+ 	 */
+ 	int ramdisk_command_access;
+ 	ramdisk_command_access = init_eaccess(ramdisk_execute_command);
+-	if (ramdisk_command_access != 0) {
+-		if (ramdisk_execute_command_set)
+-			pr_warn("check access for rdinit=%s failed: %i, ignoring\n",
+-				ramdisk_execute_command, ramdisk_command_access);
++	if (IS_ENABLED(CONFIG_EARLY_ROOT) && early_root) {
+ 		ramdisk_execute_command = NULL;
+-		prepare_namespace();
++	} else {
++		if (ramdisk_command_access != 0) {
++			if (ramdisk_execute_command_set)
++				pr_warn("check access for rdinit=%s failed: %i, ignoring\n",
++					ramdisk_execute_command, ramdisk_command_access);
++			ramdisk_execute_command = NULL;
++			prepare_namespace();
++		}
+ 	}
+ 
+ 	/*
